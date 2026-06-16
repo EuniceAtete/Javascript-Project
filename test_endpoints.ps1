@@ -1,52 +1,113 @@
-$baseUrl = "http://localhost:3000/api/books"
+# Book API Test Script (Node/Express Backend)
 
-Write-Host "--- Test 1: Get all books (Initial) ---"
+This script tests a CRUD API for books running on `http://localhost:3000/api/books`.
+
+---
+
+## Base URL
+
+```powershell
+$baseUrl = "http://localhost:3000/api/books"
+```
+
+---
+
+## 1. Get All Books (Initial State)
+
+```powershell
+Write-Host "--- Test 1: Get all books ---"
 $books = Invoke-RestMethod -Uri $baseUrl -Method Get
 $books | ConvertTo-Json
+```
 
-Write-Host "`n--- Test 2: Create a new book ---"
+---
+
+## 2. Create a New Book
+
+```powershell
+Write-Host "--- Test 2: Create book ---"
+
 $body = @{
-    title = "The House of Hunger"
+    title  = "The House of Hunger"
     author = "Dambudzo Marechera"
-    price = 15.99
-} | ConvertTo-Json -Depth 5
+    price  = 15.99
+} | ConvertTo-Json
+
 $newBook = Invoke-RestMethod -Uri $baseUrl -Method Post -Body $body -ContentType "application/json"
+
 $newBook | ConvertTo-Json
 $bookId = $newBook._id
+```
 
-Write-Host "`n--- Test 3: Get all books (After insertion) ---"
-$booksAfter = Invoke-RestMethod -Uri $baseUrl -Method Get
-$booksAfter | ConvertTo-Json
+---
 
-Write-Host "`n--- Test 4: Get book by ID ($bookId) ---"
-$singleBook = Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Get
-$singleBook | ConvertTo-Json
+## 3. Get All Books (After Insert)
 
-Write-Host "`n--- Test 5: Get book by non-existent ID ---"
+```powershell
+Write-Host "--- Test 3: Get all books after insert ---"
+Invoke-RestMethod -Uri $baseUrl -Method Get | ConvertTo-Json
+```
+
+---
+
+## 4. Get Book by ID
+
+```powershell
+Write-Host "--- Test 4: Get book by ID ---"
+Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Get | ConvertTo-Json
+```
+
+---
+
+## 5. Test Invalid ID
+
+```powershell
+Write-Host "--- Test 5: Invalid ID test ---"
+
 try {
-    $res = Invoke-RestMethod -Uri "$baseUrl/507f1f77bcf86cd799439011" -Method Get
+    Invoke-RestMethod -Uri "$baseUrl/507f1f77bcf86cd799439011" -Method Get
 } catch {
-    Write-Host "Caught expected error: $_"
-    Write-Host "Status Code: $($_.Exception.Response.StatusCode.value__)"
+    Write-Host "Error caught"
+    Write-Host $_.Exception.Response.StatusCode.value__
 }
+```
 
-Write-Host "`n--- Test 6: Update book by ID ($bookId) ---"
+---
+
+## 6. Update Book
+
+```powershell
+Write-Host "--- Test 6: Update book ---"
+
 $updateBody = @{
-    title = "The House of Hunger (Updated Edition)"
+    title  = "The House of Hunger (Updated)"
     author = "Dambudzo Marechera"
-    price = 19.99
-} | ConvertTo-Json -Depth 5
-$updatedBook = Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Put -Body $updateBody -ContentType "application/json"
-$updatedBook | ConvertTo-Json
+    price  = 19.99
+} | ConvertTo-Json
 
-Write-Host "`n--- Test 7: Delete book by ID ($bookId) ---"
-$deletedBook = Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Delete
-$deletedBook | ConvertTo-Json
+Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Put -Body $updateBody -ContentType "application/json" | ConvertTo-Json
+```
 
-Write-Host "`n--- Test 8: Get deleted book by ID (should be 404) ---"
+---
+
+## 7. Delete Book
+
+```powershell
+Write-Host "--- Test 7: Delete book ---"
+Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Delete | ConvertTo-Json
+```
+
+---
+
+## 8. Verify Deletion
+
+```powershell
+Write-Host "--- Test 8: Verify deletion ---"
+
 try {
-    $res = Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Get
+    Invoke-RestMethod -Uri "$baseUrl/$bookId" -Method Get
 } catch {
-    Write-Host "Caught expected error: $_"
-    Write-Host "Status Code: $($_.Exception.Response.StatusCode.value__)"
+    Write-Host "Book not found (expected)"
+    Write-Host $_.Exception.Response.StatusCode.value__
 }
+```
